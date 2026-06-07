@@ -101,11 +101,20 @@ the shopper page shows depends entirely on status:
 1. Open a draft campaign detail in **two browser tabs**.
 2. Tab A → click **End** → campaign is now Ended (version bumped).
 3. Tab B → click **Launch** (form still embeds the old version number).
-4. Server rejects with *"Campaign changed since you loaded it. Reload."*
-   The stale tab cannot overwrite the transition that already happened.
+4. Server responds with **HTTP 409 Conflict** and JSON body
+   `{"_": "Campaign changed since you loaded it. Reload."}`
+5. In the builder UI, the page renders an error banner: *"Campaign changed since
+   you loaded it. Reload."* — no transition occurred. The user must refresh to
+   get the latest version.
 
-Same protection applies to edits: if Tab A saves the campaign while Tab B has an
-old version open and tries to save, Tab B gets a reload prompt.
+Same protection applies to edits: if Tab A saves the campaign (PUT
+`/api/internal/campaigns/<pk>/` with `expected_version=T1`) while Tab B already
+launched the campaign (bumping it to T2), Tab B's save fails with the same 409
+and reload prompt. The transition always wins; the stale edit is always rejected.
+
+The version check happens **inside** the `select_for_update` lock in
+`services.update_campaign_fields`, eliminating any TOCTOU race window between
+reading the version and writing the update.
 
 ---
 
