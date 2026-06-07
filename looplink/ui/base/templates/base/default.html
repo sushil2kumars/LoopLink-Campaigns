@@ -1,0 +1,41 @@
+{% extends "base/layout.html" %}
+{% load common_tags %}
+
+{% js_entry "base/common_entry" %}
+
+{% block title %}Default Page{% endblock title %}
+
+{% block content %}
+  <div class="max-w-2xl">
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 sm:p-8">
+      <h1 class="text-xl font-semibold text-gray-900">
+        Welcome to the Looplink starter project!
+      </h1>
+      <div class="mt-5 space-y-3 text-sm text-gray-600 leading-relaxed">
+        <p>
+          You can find this page in <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">looplink.ui.base.views</code>.
+          This is the <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">default</code> view.
+        </p>
+        <p>
+          <a href="{{ htmx_example_url }}" class="text-indigo-600 hover:text-indigo-700 font-medium">Go here</a>
+          to see a view using <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">DjangoHtmxActionMixin</code>
+          (found in <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">looplink.django_ext.htmx</code>).
+        </p>
+        <p>
+          The templates use <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">js_entry</code> to define JavaScript
+          entry points for the Webpack build, as seen in <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">looplink.ui.base</code>.
+        </p>
+        <p>
+          Use <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">base/common_entry</code> for basic pages,
+          or create a new entry point in an <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">assets</code> folder
+          for page-specific behavior. Stylesheets go in the <code class="text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded text-xs font-medium">styles</code>
+          folder at the project root.
+        </p>
+        <p>
+          Looking to create an API? Check out
+          <a href="https://www.django-rest-framework.org/" class="text-indigo-600 hover:text-indigo-700 font-medium">Django REST Framework</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock content %}

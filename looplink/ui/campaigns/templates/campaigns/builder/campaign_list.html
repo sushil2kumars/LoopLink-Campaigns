@@ -1,0 +1,84 @@
+{% extends "base/layout.html" %}
+{% load common_tags %}
+{% js_entry "base/common_entry" %}
+{% block title %}Campaigns{% endblock %}
+{% block content %}
+  <div class="sm:flex sm:items-center sm:justify-between mb-6">
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900">Campaigns</h1>
+      <p class="text-sm text-gray-500 mt-0.5">Manage your marketing campaigns</p>
+    </div>
+    <a href="{% url 'builder-campaign-create' %}"
+       class="mt-4 sm:mt-0 inline-flex items-center gap-1.5 bg-indigo-600 text-white px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      New Campaign
+    </a>
+  </div>
+
+  {% if campaigns %}
+  <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+            <th class="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Offers</th>
+            <th class="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Enrollments</th>
+            <th class="text-left px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Window</th>
+            <th class="text-right px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for c in campaigns %}
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-4 py-3.5 text-sm font-medium text-gray-900">{{ c.name }}</td>
+            <td class="px-4 py-3.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                {% if c.status == 'live' %}bg-green-50 text-green-700
+                {% elif c.status == 'draft' %}bg-gray-100 text-gray-600
+                {% elif c.status == 'scheduled' %}bg-yellow-50 text-yellow-700
+                {% else %}bg-red-50 text-red-700{% endif %}">
+                {{ c.get_status_display }}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 text-sm text-gray-500">{{ c.offer_count|default:"0" }}</td>
+            <td class="px-4 py-3.5 text-sm text-gray-500">{{ c.enrollment_count|default:"0" }}</td>
+            <td class="px-4 py-3.5 text-sm text-gray-500">
+              {% if c.starts_at %}{{ c.starts_at|date:"M j, Y" }}{% else %}--{% endif %}
+              &rarr;
+              {% if c.ends_at %}{{ c.ends_at|date:"M j, Y" }}{% else %}--{% endif %}
+            </td>
+            <td class="px-4 py-3.5 text-right">
+              <a href="{% url 'builder-campaign-detail' pk=c.id %}"
+                 class="text-sm font-medium text-indigo-600 hover:text-indigo-700">
+                View &rarr;
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div class="text-center py-12">
+      <svg class="mx-auto w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+      </svg>
+      <h3 class="mt-3 text-sm font-medium text-gray-900">No campaigns</h3>
+      <p class="mt-1 text-sm text-gray-500">Create your first campaign to get started.</p>
+      <a href="{% url 'builder-campaign-create' %}"
+         class="mt-5 inline-flex items-center gap-1.5 bg-indigo-600 text-white px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        Create Campaign
+      </a>
+    </div>
+  </div>
+  {% endif %}
+{% endblock %}

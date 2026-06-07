@@ -1,0 +1,67 @@
+{% load i18n %}{% load common_tags %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}
+{% js_entry %}
+<!--[if lt IE 7]><html lang="{{ LANGUAGE_CODE }}" class="lt-ie9 lt-ie8 lt-ie7"><![endif]-->
+<!--[if IE 7]><html lang="{{ LANGUAGE_CODE }}" class="lt-ie9 lt-ie8"><![endif]-->
+<!--[if IE 8]><html lang="{{ LANGUAGE_CODE }}" class="lt-ie9"><![endif]-->
+<!--[if gt IE 8]><!--><html lang="{{ LANGUAGE_CODE }}"><!--<![endif]-->
+  <head{% block html_attrs %}{% endblock html_attrs %}>
+    {% captureas title_block %}{% block title %}{% endblock title %}{% endcaptureas %}
+    {% captureas title_context_block %}{% block title_context %}{% endblock title_context %}{% endcaptureas %}
+    <title>
+      {% if title_block %}{{ title_block }}{% endif %}
+      {% if title_block %}{% if title_context_block.strip or not title_context_block %}- {{ title_context_block }}{% endif %}{% endif %}
+      {% if not title_context_block %}Looplink Starter Project{% endif %}
+    </title>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="content-language" content="{{ LANGUAGE_CODE }}">
+
+    <link rel="shortcut icon" href="{% static 'base/images/favicon.png' %}" />
+
+    {% include "base/partials/webpack/stylesheets.html" %}
+
+    {% block stylesheets_no_bundler %}
+    {% endblock stylesheets_no_bundler %}
+
+    {% block head %}{% endblock head %}
+  </head>
+  <body{% block body_attrs %}{% endblock body_attrs %} class="bg-gray-50 text-gray-900 antialiased">
+    {% block csrf_token_block %}
+      <input id="csrfTokenContainer" type="hidden" value="{{ csrf_token }}">
+    {% endblock csrf_token_block %}
+
+    {% block nav %}
+    <nav class="bg-white border-b border-gray-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-14">
+          <div class="flex items-center gap-6">
+            <a href="{% url 'default' %}" class="text-lg font-bold text-indigo-600">
+              Looplink
+            </a>
+            {% block nav_campaigns_link %}
+            <a href="{% url 'builder-campaign-list' %}"
+               class="text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">
+              Campaigns
+            </a>
+            {% endblock nav_campaigns_link %}
+          </div>
+        </div>
+      </div>
+    </nav>
+    {% endblock nav %}
+
+    {% block main %}
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {% block content %}{% endblock content %}
+    </main>
+    {% endblock main %}
+
+    {% include "base/partials/webpack/javascript.html" %}
+
+    {% block js_no_bundler %}
+    {% endblock js_no_bundler %}
+
+  </body>
+</html>

@@ -1,0 +1,204 @@
+{% extends "base/layout.html" %}
+{% load common_tags %}
+{% js_entry "base/common_entry" %}
+{% block title %}{{ campaign.name }}{% endblock %}
+{% block content %}
+<a href="{% url 'builder-campaign-list' %}"
+   class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors mb-5">
+  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+  </svg>
+  Campaigns
+</a>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-xl font-semibold text-gray-900">{{ campaign.name }}</h1>
+  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+    {% if campaign.status == 'live' %}bg-green-50 text-green-700
+    {% elif campaign.status == 'draft' %}bg-gray-100 text-gray-600
+    {% elif campaign.status == 'scheduled' %}bg-yellow-50 text-yellow-700
+    {% else %}bg-red-50 text-red-700{% endif %}">
+    {{ campaign.get_status_display }}
+  </span>
+</div>
+
+{% if error %}
+<div class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg mb-5 text-sm">
+  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+{% if offer_error %}
+<div class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg mb-5 text-sm">
+  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  <span>{{ offer_error }}</span>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 space-y-6">
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+      <h2 class="text-sm font-semibold text-gray-900 mb-4">Details</h2>
+      {% if is_draft %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="expected_version" value="{{ campaign.version }}">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            <input type="text" name="name" value="{{ campaign.name }}" required
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-shadow">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea name="description" rows="3"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-shadow">{{ campaign.description }}</textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Starts At</label>
+              <input type="datetime-local" name="starts_at" value="{{ campaign.starts_at|date:'Y-m-d\TH:i'|default:'' }}"
+                     class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-shadow">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Ends At</label>
+              <input type="datetime-local" name="ends_at" value="{{ campaign.ends_at|date:'Y-m-d\TH:i'|default:'' }}"
+                     class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-shadow">
+            </div>
+          </div>
+          <button type="submit"
+                  class="inline-flex items-center gap-1.5 bg-indigo-600 text-white px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+            Save Changes
+          </button>
+        </div>
+      </form>
+      {% else %}
+      <div class="space-y-2 text-sm">
+        <div><span class="text-gray-500 w-20 inline-block">Description</span><span class="text-gray-900">{{ campaign.description|default:"—" }}</span></div>
+        <div><span class="text-gray-500 w-20 inline-block">Starts</span><span class="text-gray-900">{{ campaign.starts_at|date:"F j, Y, g:i A"|default:"—" }}</span></div>
+        <div><span class="text-gray-500 w-20 inline-block">Ends</span><span class="text-gray-900">{{ campaign.ends_at|date:"F j, Y, g:i A"|default:"—" }}</span></div>
+        <div><span class="text-gray-500 w-20 inline-block">Version</span><span class="text-gray-900">{{ campaign.version }}</span></div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+      <h2 class="text-sm font-semibold text-gray-900 mb-4">Offers</h2>
+      {% if offers %}
+      <div class="space-y-2">
+        {% for offer in offers %}
+        <div class="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3">
+          <div>
+            <div class="text-sm font-medium text-gray-900">{{ offer.get_type_display }}</div>
+            <div class="text-xs text-gray-500 mt-0.5">
+              {% for k, v in offer.params.items %}
+              <span class="mr-2">{{ k }}: {{ v }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% if is_draft %}
+          <form method="post" onsubmit="return confirm('Remove this offer?')">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="remove_offer">
+            <input type="hidden" name="offer_id" value="{{ offer.id }}">
+            <button type="submit" class="text-sm text-red-600 hover:text-red-700 font-medium">Remove</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-sm text-gray-500">No offers yet.</p>
+      {% endif %}
+
+      {% if is_draft %}
+      <form method="post" class="mt-5 pt-4 border-t border-gray-100">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_offer">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <select name="offer_type" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" id="offer-type-select">
+              {% for val, label in offer_types %}
+              <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div id="offer-params-container">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Params</label>
+            <div id="offer-params" class="space-y-2 text-sm">
+              <p class="text-gray-400">Select type to see params</p>
+            </div>
+          </div>
+        </div>
+        <button type="submit"
+                class="mt-3 inline-flex items-center gap-1.5 bg-green-600 text-white px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add Offer
+        </button>
+      </form>
+
+      <script>
+        // offerSchemas is injected from the server's OFFER_SCHEMAS dict via
+        // build_client_schemas() — field names and input types come from the
+        // same source the server uses for validation, so they can never drift.
+        const offerSchemas = {{ offer_schemas_json|safe }};
+        document.getElementById('offer-type-select').addEventListener('change', function() {
+          const schema = offerSchemas[this.value];
+          const container = document.getElementById('offer-params');
+          if (!schema) { container.innerHTML = '<p class="text-gray-400">No params</p>'; return; }
+          container.innerHTML = Object.entries(schema).map(([name, inputType]) =>
+            `<div><label class="block text-xs text-gray-500">${name}</label><input type="${inputType}" name="param_${name}" class="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"></div>`
+          ).join('');
+        });
+        document.getElementById('offer-type-select').dispatchEvent(new Event('change'));
+      </script>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+      <h2 class="text-sm font-semibold text-gray-900 mb-4">Actions</h2>
+      <div class="space-y-2">
+        {% for action in allowed_actions %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{{ action }}">
+          <input type="hidden" name="expected_version" value="{{ campaign.version }}">
+          <button type="submit"
+                  class="w-full py-2 px-4 rounded-lg text-sm font-medium transition-colors
+                  {% if action == 'launch' %}bg-green-600 text-white hover:bg-green-700
+                  {% elif action == 'end' %}bg-red-600 text-white hover:bg-red-700
+                  {% else %}bg-yellow-500 text-white hover:bg-yellow-600{% endif %}">
+            {{ action|title }}
+          </button>
+        </form>
+        {% endfor %}
+
+        {% if campaign.status == 'live' %}
+        <a href="{% url 'builder-campaign-distribute' pk=campaign.id %}"
+           class="block w-full text-center py-2 px-4 rounded-lg text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+          Distribute
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if campaign.starts_at and campaign.ends_at %}
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+      <h2 class="text-sm font-semibold text-gray-900 mb-3">Window</h2>
+      <p class="text-sm text-gray-600">{{ campaign.starts_at|date:"M j, Y" }} &rarr; {{ campaign.ends_at|date:"M j, Y" }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
