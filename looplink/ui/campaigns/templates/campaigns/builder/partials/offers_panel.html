@@ -1,0 +1,88 @@
+<div id="offers-panel" class="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
+  <h2 class="text-sm font-semibold text-gray-900 mb-4">Offers</h2>
+
+  {% if offer_error %}
+  <div class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg mb-4 text-sm">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <span>{{ offer_error }}</span>
+  </div>
+  {% endif %}
+
+  {% if offers %}
+  <div class="space-y-2">
+    {% for offer in offers %}
+    <div class="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-3 htmx-added:bg-green-50 transition-colors duration-700">
+      <div>
+        <div class="text-sm font-medium text-gray-900">{{ offer.get_type_display }}</div>
+        <div class="text-xs text-gray-500 mt-0.5">
+          {% for k, v in offer.params.items %}<span class="mr-2">{{ k }}: {{ v }}</span>{% endfor %}
+        </div>
+      </div>
+      {% if is_draft %}
+      <button
+        type="button"
+        hx-post="{{ request.path }}"
+        dj-hx-action="remove_offer"
+        hx-vals='{"offer_id": "{{ offer.id }}"}'
+        hx-target="#offers-panel"
+        hx-swap="outerHTML swap:200ms"
+        hx-confirm="Remove this offer?"
+        class="text-sm text-red-600 hover:text-red-700 font-medium">
+        Remove
+      </button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-gray-500">No offers yet.</p>
+  {% endif %}
+
+  {% if is_draft %}
+  <div x-data="offerForm({{ offer_schemas_json }})"
+       class="mt-5 pt-4 border-t border-gray-100 htmx-swapping:opacity-0 transition-opacity duration-200">
+    <form
+      hx-post="{{ request.path }}"
+      dj-hx-action="add_offer"
+      hx-target="#offers-panel"
+      hx-swap="outerHTML swap:200ms"
+      hx-disabled-elt="find button[type=submit]">
+      {% csrf_token %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+          <select name="offer_type" x-model="offerType"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+            {% for val, label in offer_types %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Params</label>
+          <div class="space-y-2 text-sm">
+            <template x-if="fields.length === 0">
+              <p class="text-gray-400">No params for this offer type</p>
+            </template>
+            <template x-for="field in fields" :key="field.name">
+              <div>
+                <label class="block text-xs text-gray-500" x-text="field.name"></label>
+                <input :type="field.inputType" :name="'param_' + field.name" required
+                       x-model="paramValues[field.name]"
+                       class="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+      <button type="submit"
+              class="mt-3 inline-flex items-center gap-1.5 bg-green-600 text-white px-3.5 py-2 rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        Add Offer
+      </button>
+    </form>
+  </div>
+  {% endif %}
+</div>

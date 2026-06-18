@@ -5,7 +5,14 @@ from django.utils import timezone
 
 from ..utils.enums import CampaignStatus
 from ..models import Campaign, Offer
-from ..services import TransitionError, enroll, transition_campaign, update_campaign_fields
+from ..services import (
+    TransitionError,
+    add_offer,
+    enroll,
+    remove_offer,
+    transition_campaign,
+    update_campaign_fields,
+)
 
 
 @pytest.fixture
@@ -193,3 +200,78 @@ class TestUpdateCampaignFields:
         )
         assert result.name == "Safe"
         assert result.status == CampaignStatus.DRAFT
+
+
+@pytest.mark.django_db
+class TestAddOffer:
+    def test_adds_offer_and_bumps_version(self, draft_campaign):
+        original_version = draft_campaign.version
+        offer = add_offer(
+            draft_campaign,
+            "PRODUCT_PERCENT_DISCOUNT",
+            {"percent": "10", "applies_to": "Coffee"},
+        )
+        assert offer.type == "PRODUCT_PERCENT_DISCOUNT"
+        assert offer.params == {"percent": 10.0, "applies_to": "Coffee"}
+        assert offer.position == 1
+        draft_campaign.refresh_from_db()
+        assert draft_campaign.version == original_version + 1
+
+    def test_non_draft_raises(self, draft_campaign):
+        draft_campaign.status = CampaignStatus.LIVE
+        draft_campaign.save()
+        with pytest.raises(TransitionError) as exc:
+            add_offer(draft_campaign, "PRODUCT_PERCENT_DISCOUNT", {"percent": "10"})
+        assert "draft" in exc.value.errors["_"]
+
+    def test_stale_version_raises(self, draft_campaign):
+        with pytest.raises(TransitionError) as exc:
+            add_offer(
+                draft_campaign,
+                "PRODUCT_PERCENT_DISCOUNT",
+                {"percent": "10", "applies_to": "Coffee"},
+                expected_version=99,
+            )
+        assert "changed since you loaded it" in exc.value.errors["_"]
+
+    def test_invalid_params_raises(self, draft_campaign):
+        with pytest.raises(TransitionError) as exc:
+            add_offer(draft_campaign, "PRODUCT_PERCENT_DISCOUNT", {"percent": "150"})
+        assert "percent" in exc.value.errors or "Invalid" in str(exc.value.errors)
+
+
+@pytest.mark.django_db
+class TestRemoveOffer:
+    def test_removes_offer_and_bumps_version(self, draft_campaign):
+        offer = draft_campaign.offers.create(
+            type="PRODUCT_PERCENT_DISCOUNT",
+            params={"percent": 10.0, "applies_to": "Coffee"},
+            position=1,
+        )
+        original_version = draft_campaign.version
+        remove_offer(draft_campaign, offer.id)
+        assert draft_campaign.offers.count() == 0
+        draft_campaign.refresh_from_db()
+        assert draft_campaign.version == original_version + 1
+
+    def test_non_draft_raises(self, draft_campaign):
+        draft_campaign.status = CampaignStatus.LIVE
+        draft_campaign.save()
+        with pytest.raises(TransitionError) as exc:
+            remove_offer(draft_campaign, "00000000-0000-0000-0000-000000000000")
+        assert "draft" in exc.value.errors["_"]
+
+    def test_stale_version_raises(self, draft_campaign):
+        offer = draft_campaign.offers.create(
+            type="PRODUCT_PERCENT_DISCOUNT",
+            params={"percent": 10.0, "applies_to": "Coffee"},
+            position=1,
+        )
+        with pytest.raises(TransitionError) as exc:
+            remove_offer(draft_campaign, offer.id, expected_version=99)
+        assert "changed since you loaded it" in exc.value.errors["_"]
+
+    def test_missing_offer_raises(self, draft_campaign):
+        with pytest.raises(TransitionError) as exc:
+            remove_offer(draft_campaign, "00000000-0000-0000-0000-000000000000")
+        assert "not found" in exc.value.errors["_"]

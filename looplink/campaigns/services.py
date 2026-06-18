@@ -1,10 +1,11 @@
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 
-from .utils.enums import CampaignStatus
+from .utils.enums import CampaignStatus, OfferType
 from .utils.identity import classify_identity, normalize_identity
 from .lifecycle import REQUIRES_VALID_WINDOW_AND_OFFER, next_status
 from .models import Campaign, Enrollment, Offer
-from .utils.validators import validate_window
+from .utils.validators import coerce_offer_params, validate_offer, validate_window
 
 
 class TransitionError(Exception):
@@ -88,6 +89,78 @@ def update_campaign_fields(
     locked.version += 1
     locked.save(update_fields=[*_EDITABLE_FIELDS, "version", "updated_at"])
     return locked
+
+
+# ---------------------------------------------------------------------------
+# Offer mutations (draft campaigns only)
+# ---------------------------------------------------------------------------
+
+
+@transaction.atomic
+def add_offer(
+    campaign,
+    offer_type: str,
+    raw_params: dict,
+    *,
+    expected_version: int | None = None,
+) -> Offer:
+    """Add an offer to a draft campaign.
+
+    Uses ``select_for_update`` so the stale-version check and the write
+    happen atomically — no TOCTOU gap between the two.
+    """
+    locked = Campaign.objects.select_for_update().get(pk=campaign.pk)
+
+    if locked.status != CampaignStatus.DRAFT:
+        raise TransitionError({"_": "Can only add offers to draft campaigns."})
+
+    if expected_version is not None and locked.version != expected_version:
+        raise TransitionError({"_": "Campaign changed since you loaded it. Reload."})
+
+    params = coerce_offer_params(offer_type, raw_params)
+    errors = validate_offer(offer_type, params)
+    if errors:
+        raise TransitionError(errors)
+
+    max_pos = locked.offers.aggregate(m=Max("position"))["m"] or 0
+    offer = Offer.objects.create(
+        campaign=locked,
+        type=offer_type,
+        params=params,
+        position=max_pos + 1,
+    )
+
+    locked.version += 1
+    locked.save(update_fields=["version", "updated_at"])
+    return offer
+
+
+@transaction.atomic
+def remove_offer(
+    campaign,
+    offer_id,
+    *,
+    expected_version: int | None = None,
+) -> None:
+    """Remove an offer from a draft campaign.
+
+    Uses ``select_for_update`` so the stale-version check and the write
+    happen atomically — no TOCTOU gap between the two.
+    """
+    locked = Campaign.objects.select_for_update().get(pk=campaign.pk)
+
+    if locked.status != CampaignStatus.DRAFT:
+        raise TransitionError({"_": "Can only remove offers from draft campaigns."})
+
+    if expected_version is not None and locked.version != expected_version:
+        raise TransitionError({"_": "Campaign changed since you loaded it. Reload."})
+
+    deleted, _ = Offer.objects.filter(pk=offer_id, campaign=locked).delete()
+    if not deleted:
+        raise TransitionError({"_": "Offer not found."})
+
+    locked.version += 1
+    locked.save(update_fields=["version", "updated_at"])
 
 
 def enroll(campaign, raw_identity: str):
